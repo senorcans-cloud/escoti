@@ -221,3 +221,38 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ============================
+# ESCOTI - Local private data
+# ============================
+
+# Personal data and memory
+/data/
+/logs/
+/knowledge/private/
+*.db
+*.sqlite
+*.sqlite3
+
+# Voice samples and recordings
+/voices/
+/recordings/
+*.wav
+*.mp3
+*.flac
+
+# AI model weights
+*.gguf
+*.onnx
+*.safetensors
+*.pt
+*.pth
+
+# Local configuration
+config.local.json
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
