@@ -1,8 +1,14 @@
-import requests
+from core.ollama_client import chat
+from core.config import SYSTEM_PROMPT_PATH
 
-url = "http://localhost:11434/api/chat"
+system_prompt = SYSTEM_PROMPT_PATH.read_text(encoding="utf-8")
 
-messages = []
+messages = [
+    {
+        "role": "system",
+        "content": system_prompt
+    }
+]
 
 print("ESCOTI - Local AI Agent")
 print("Escribe 'exit' para salir.\n")
@@ -20,19 +26,7 @@ while True:
         "content": user_input
     })
 
-    payload = {
-        "model": "qwen3.5:9b",
-        "messages": messages,
-        "stream": False,
-        "think": False
-    }
-
-    response = requests.post(url, json=payload, timeout=120)
-    response.raise_for_status()
-
-    result = response.json()
-
-    assistant_message = result["message"]["content"]
+    assistant_message = chat(messages)
 
     messages.append({
         "role": "assistant",
