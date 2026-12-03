@@ -14,3 +14,24 @@ OLLAMA_STREAM = False
 # Agent configuration
 AGENT_NAME = "Escoti"
 AGENT_LANGUAGE = "es"
+
+# Audio configuration
+SAMPLE_RATE = 16000
+AUDIO_CHANNELS = 1
+RECORD_DURATION = 5
+
+# Speech-to-Text configuration
+WHISPER_MODEL = "small"
+WHISPER_DEVICE = "cpu"
+WHISPER_COMPUTE_TYPE = "int8"
+WHISPER_LANGUAGE = "es"
+
+# Text-to-Speech configuration
+TTS_MODEL = "tts_models/multilingual/multi-dataset/xtts_v2"
+TTS_DEVICE = "cpu"
+TTS_LANGUAGE = "es"
+TTS_SPEAKER = "escoti"
+
+VOICES_DIR = BASE_DIR / "voices"
+VOICE_REFERENCE = VOICES_DIR / "escoti_reference.wav"
+VOICE_CACHE_DIR = VOICES_DIR / "cache"
