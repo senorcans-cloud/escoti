@@ -35,3 +35,28 @@ TTS_SPEAKER = "escoti"
 VOICES_DIR = BASE_DIR / "voices"
 VOICE_REFERENCE = VOICES_DIR / "escoti_reference.wav"
 VOICE_CACHE_DIR = VOICES_DIR / "cache"
+
+# Agent voice settings
+VOICE_ENABLED = True
+
+# Sentence buffering configuration
+TTS_MAX_CHARS = 200
+
+# TTS performance configuration
+TTS_CPU_THREADS = 4
+TTS_INTEROP_THREADS = 1
+
+# Audio streaming configuration
+TTS_STREAMING_ENABLED = False
+TTS_STREAM_CHUNK_SIZE = 50
+
+TTS_PREBUFFER_SECONDS = 0.5
+
+# Voice Activity Detection
+
+VAD_THRESHOLD = 0.35
+VAD_CHUNK_SIZE = 512
+VAD_SILENCE_DURATION = 1.8
+VAD_MAX_RECORD_DURATION = 60
+VAD_START_TIMEOUT = 10
+VAD_PREBUFFER_SECONDS = 0.5
