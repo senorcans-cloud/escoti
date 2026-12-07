@@ -8,6 +8,7 @@ from core.config import (
     WHISPER_LANGUAGE
 )
 
+
 print("Cargando Whisper...")
 
 model = WhisperModel(
@@ -29,6 +30,7 @@ def transcribe(audio):
     text = ""
 
     for segment in segments:
+
         text += segment.text
 
     return text.strip()

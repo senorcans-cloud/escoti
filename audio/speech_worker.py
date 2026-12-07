@@ -1,19 +1,10 @@
 
 import threading
 import queue
-import time
+
 import sounddevice as sd
 
-from core.config import (
-    TTS_STREAMING_ENABLED,
-    TTS_PREBUFFER_SECONDS
-)
-
-from audio.tts import (
-    synthesize,
-    synthesize_stream,
-    sample_rate
-)
+from audio.tts import synthesize, sample_rate
 
 
 class SpeechWorker:
@@ -23,7 +14,7 @@ class SpeechWorker:
         self.text_queue = queue.Queue()
         self.audio_queue = queue.Queue()
 
-        self.first_sentence = True
+        self.cancel_event = threading.Event()
 
         self.synthesis_worker = threading.Thread(
             target=self._synthesis_loop,
@@ -42,35 +33,20 @@ class SpeechWorker:
 
         while True:
 
-            task = self.text_queue.get()
+            text = self.text_queue.get()
 
             try:
 
-                if task is None:
+                if text is None:
                     break
 
-                text, first = task
+                if self.cancel_event.is_set():
+                    continue
 
-                if first and TTS_STREAMING_ENABLED:
+                audio = synthesize(text)
 
-                    for index, audio in enumerate(
-                        synthesize_stream(text)
-                    ):
-
-                        delay = (
-                            TTS_PREBUFFER_SECONDS
-                            if index == 0 else 0
-                        )
-
-                        self.audio_queue.put(
-                            (audio, delay)
-                        )
-
-                else:
-
-                    audio = synthesize(text)
-
-                    self.audio_queue.put((audio, 0))
+                if not self.cancel_event.is_set():
+                    self.audio_queue.put(audio)
 
             except Exception as error:
 
@@ -82,47 +58,42 @@ class SpeechWorker:
 
     def _playback_loop(self):
 
-        stream = None
-
         while True:
 
-            task = self.audio_queue.get()
+            audio = self.audio_queue.get()
 
             try:
 
-                if task is None:
-
-                    if stream is not None:
-                        stream.stop()
-                        stream.close()
-
+                if audio is None:
                     break
 
-                audio, delay = task
-
-                if audio is None:
-
-                    if stream is not None:
-                        stream.stop()
-                        stream.close()
-                        stream = None
-
+                if self.cancel_event.is_set():
                     continue
 
-                if delay > 0:
-                    time.sleep(delay)
+                with sd.OutputStream(
+                    samplerate=sample_rate,
+                    channels=1,
+                    dtype="float32"
+                ) as stream:
 
-                if stream is None:
+                    block_size = int(sample_rate * 0.05)
 
-                    stream = sd.OutputStream(
-                        samplerate=sample_rate,
-                        channels=1,
-                        dtype="float32"
-                    )
+                    for start in range(
+                        0, len(audio), block_size
+                    ):
 
-                    stream.start()
+                        if self.cancel_event.is_set():
 
-                stream.write(audio.reshape(-1, 1))
+                            stream.abort()
+                            break
+
+                        block = audio[
+                            start:start + block_size
+                        ]
+
+                        stream.write(
+                            block.reshape(-1, 1)
+                        )
 
             except Exception as error:
 
@@ -134,25 +105,28 @@ class SpeechWorker:
 
     def add(self, text):
 
-        if text.strip():
+        if text.strip() and not self.cancel_event.is_set():
 
-            self.text_queue.put(
-                (text, self.first_sentence)
-            )
+            self.text_queue.put(text)
 
-            self.first_sentence = False
+    def cancel(self):
+
+        self.cancel_event.set()
+
+    def reset(self):
+
+        self.wait()
+
+        self.cancel_event.clear()
 
     def wait(self):
 
         self.text_queue.join()
-
-        self.audio_queue.put((None, 0))
-
         self.audio_queue.join()
 
-        self.first_sentence = True
-
     def stop(self):
+
+        self.cancel()
 
         self.text_queue.put(None)
         self.synthesis_worker.join()
